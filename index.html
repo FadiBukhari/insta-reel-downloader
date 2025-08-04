@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Instagram Reel Downloader</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 400px;
+      margin: 50px auto;
+      padding: 20px;
+      text-align: center;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      font-size: 1em;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 1em;
+      cursor: pointer;
+    }
+
+    #status {
+      margin-top: 20px;
+      font-size: 0.9em;
+      color: green;
+    }
+
+    #error {
+      margin-top: 20px;
+      font-size: 0.9em;
+      color: red;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>Instagram Reel Downloader</h2>
+  <input id="reelUrl" type="text" placeholder="Paste Instagram Reel URL here" />
+  <br />
+  <button onclick="downloadReel()">Download Reel</button>
+
+  <p id="status"></p>
+  <p id="error"></p>
+
+  <script>
+    async function downloadReel() {
+      event.preventDefault();
+      const urlInput = document.getElementById('reelUrl');
+      const statusEl = document.getElementById('status');
+      const errorEl = document.getElementById('error');
+      statusEl.textContent = '';
+      errorEl.textContent = '';
+
+      const reelUrl = urlInput.value.trim();
+      if (!reelUrl) {
+        errorEl.textContent = 'Please enter a valid Instagram reel URL.';
+        return;
+      }
+
+      statusEl.textContent = 'Downloading... please wait.';
+
+      try {
+        const response = await fetch('http://localhost:5000/download_reel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: reelUrl })
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.error || 'Download failed.');
+        }
+
+        // Get blob from response
+        const blob = await response.blob();
+        // Get filename from content-disposition header or fallback
+        let filename = 'reel.mp4';
+        const disposition = response.headers.get('Content-Disposition');
+        if (disposition && disposition.includes('filename=')) {
+          filename = disposition.split('filename=')[1].replace(/"/g, '');
+        }
+
+        // Create a link and trigger download
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+
+        statusEl.textContent = 'Download started!';
+      } catch (err) {
+        errorEl.textContent = err.message;
+        statusEl.textContent = '';
+      }
+    }
+  </script>
+</body>
+
+</html>
